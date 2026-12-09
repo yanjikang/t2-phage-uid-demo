@@ -1,13 +1,61 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>T2-Phage Linux 权限隔离</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>T2-Phage • UID Access Lab</title>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f4f6fb,#101622);--fg:light-dark(#17213a,#edf2ff);--link:light-dark(#0645a7,#a0c4ff)}
-body{margin:0;background:var(--bg);color:var(--fg);font:1rem/1.65 system-ui,sans-serif}main{box-sizing:border-box;max-width:42rem;margin:10vh auto;padding:clamp(1.4rem,6vw,3rem)}small{letter-spacing:.14em}h1{line-height:1.2}a{color:var(--link);text-underline-offset:.23em}nav{display:flex;flex-wrap:wrap;gap:.8rem 1.6rem;margin-top:1.8rem}a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+:root{color-scheme:dark;--bg:#0d151b;--panel:#17232b;--line:#3e5460;--text:#f0f6f8;--muted:#b1c5cd;--accent:#82e8dc;--yes:#9df0af;--no:#ffbdad}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.6 system-ui,sans-serif}
+main{max-width:64rem;margin:auto;padding:clamp(1rem,4vw,3rem)}header{margin-bottom:1.5rem}.tag{margin:0;color:var(--accent);letter-spacing:.1em;text-transform:uppercase;font-size:.8rem;font-weight:750}h1{font-size:clamp(2.1rem,7vw,4.2rem);line-height:1.05;margin:.3em 0}p{margin-top:0}.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem}.panel{background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:clamp(1rem,3vw,1.6rem)}h2{line-height:1.25;margin-top:0;margin-bottom:.7rem}.controls{display:grid;gap:.7rem}label{font-weight:650}select,button{font:inherit;border-radius:.5rem;padding:.65rem;min-height:44px}select{width:100%;background:var(--bg);border:1px solid var(--line);color:inherit}button{font-weight:800;border:0;cursor:pointer;background:var(--accent);color:var(--bg)}.quick{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem}.quiet{background:transparent;border:1px solid var(--line);color:var(--text);font-size:.86rem}.out{min-height:6rem;margin:.9rem 0 0;padding:.8rem;background:var(--bg);border-radius:.55rem;border-left:3px solid var(--line)}.out[data-kind="allow"]{border-color:var(--yes)}.out[data-kind="deny"]{border-color:var(--no)}#status{font-weight:800}.out[data-kind="allow"] #status,.allow{color:var(--yes)}.out[data-kind="deny"] #status,.deny{color:var(--no)}#detail{margin:0;font-size:.9rem}.matrix{width:100%;border-collapse:collapse;font-size:.92rem}.matrix td,.matrix th{text-align:left;border-bottom:1px solid var(--line);padding:.65rem .35rem}.matrix [aria-current]{background:#263b46;outline:1px solid var(--accent);outline-offset:-1px}.matrix caption{text-align:left;color:var(--muted);margin-bottom:.6rem}.legend{margin-top:1rem;margin-bottom:0}a{color:var(--accent);text-underline-offset:.16em}:focus-visible{outline:3px solid #ffe693;outline-offset:3px}footer{padding-top:1.2rem}.grid>*{min-width:0}@media(max-width:45rem){.grid{grid-template-columns:1fr}}@media(max-width:25rem){.matrix{font-size:.82rem}}
 </style>
 </head>
-<body><main><small>GITHUB PROJECT</small><h1>T2-Phage Linux 权限隔离</h1><p>两个 Linux UID 分别读取自己的文件，跨账户访问由内核拒绝。演示在一次性容器中运行。</p><nav aria-label="项目链接"><a href="https://github.com/yanjikang/t2-phage-uid-demo">查看仓库与运行说明</a><a href="https://github.com/yanjikang/t2-phage-uid-demo/discussions">项目讨论</a></nav></main></body>
-</html>
+<body><main>
+<header><p class="tag">T2-Phage · Interactive reference demo</p><h1>UID Access Lab</h1><p>Pick an identity and a file. See whether an owner-only file would be readable in this simplified example.</p><p class="muted" lang="zh-CN">选择读取身份和文件，可以查看文件所有者权限的模拟结果。此页面不会访问或更改真实系统权限。</p></header>
+<div class="grid">
+<section class="panel" aria-labelledby="check-heading"><h2 id="check-heading">Run an access check</h2>
+<form id="check" class="controls">
+<div><label for="reader">Reader identity</label><select id="reader"><option value="10001">UID 10001</option><option value="10002">UID 10002</option></select></div>
+<div><label for="fixture">Synthetic file</label><select id="fixture"><option value="10001">owner-10001.txt</option><option value="10002" selected>owner-10002.txt</option></select></div>
+<button type="submit">Run access check</button>
+<div class="quick"><button type="button" class="quiet" id="same">Try owner read</button><button type="button" class="quiet" id="cross">Try cross-UID read</button></div>
+</form>
+<div class="out" id="result" role="status" aria-live="polite" aria-atomic="true"><div id="status">Ready to check</div><p id="detail">The default selection tests access to the other UID’s file.</p></div>
+<noscript><p>JavaScript is needed to run the exercise. You can still read the expected results in the matrix.</p></noscript>
+</section>
+<section class="panel" aria-labelledby="matrix-heading"><h2 id="matrix-heading">Expected access matrix</h2>
+<table class="matrix"><caption>Read outcomes for two files with mode 0600.</caption>
+<thead><tr><th scope="col">Reader</th><th scope="col">Owner 10001</th><th scope="col">Owner 10002</th></tr></thead>
+<tbody><tr><th scope="row">UID 10001</th><td class="allow" id="cell-10001-10001">Allowed</td><td class="deny" id="cell-10001-10002">EACCES</td></tr>
+<tr><th scope="row">UID 10002</th><td class="deny" id="cell-10002-10001">EACCES</td><td class="allow" id="cell-10002-10002">Allowed</td></tr></tbody></table>
+<p class="legend muted"><strong>0600:</strong> the file owner may read and write; group and others have no access. This exercise checks reads only.</p>
+</section></div>
+<footer><p><strong>Browser simulation only.</strong> Uses synthetic data and makes no operating-system calls. For a real Linux kernel check, <a href="https://github.com/yanjikang/t2-phage-uid-demo#run-the-demo">run the disposable Docker demo</a> or <a lang="zh-CN" href="https://github.com/yanjikang/t2-phage-uid-demo/blob/main/README.zh-CN.md">查看中文运行说明</a>.</p></footer>
+</main><script>
+"use strict";
+const id = (name) => document.getElementById(name);
+const reader = id("reader"), fixture = id("fixture"), result = id("result");
+let activeCell;
+function run() {
+  const uid = reader.value;
+  const owner = fixture.value;
+  const allowed = uid === owner;
+  result.dataset.kind = allowed ? "allow" : "deny";
+  id("status").textContent = allowed ? "Allowed · 模拟读取成功" : "EACCES · 模拟拒绝访问";
+  id("detail").textContent = allowed
+    ? "UID " + uid + " owns this file. Mode 0600 grants the owner read access."
+    : "UID " + uid + " does not own UID " + owner + "’s file. Mode 0600 grants no read access to others.";
+  if (activeCell) activeCell.removeAttribute("aria-current");
+  activeCell = id("cell-" + uid + "-" + owner);
+  activeCell.setAttribute("aria-current", "true");
+}
+id("check").addEventListener("submit", (event) => {
+  event.preventDefault();
+  run();
+});
+id("same").addEventListener("click", () => { fixture.value = reader.value; run(); });
+id("cross").addEventListener("click", () => {
+  fixture.value = reader.value === "10001" ? "10002" : "10001";
+  run();
+});
+</script></body></html>
